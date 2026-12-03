@@ -12,7 +12,7 @@
 
 **Ask a question about the Hugging Face docs. Get an answer that cites its sources, or an honest "I don't know".**
 
-[🎥 Demo](https://rahil161190.github.io/Rag_Pipeline_HuggingFace/) · [🗺️ Big picture](#️-the-big-picture) · [🎬 Life of a query](#-life-of-a-query) · [🧩 Component map](#-component-map) · [📖 Concepts](#-concepts-in-plain-english) · [🚀 Run it](#-run-it)
+[🎥 Demo](#demo) · [🗺️ Big picture](#big-picture) · [🎬 Life of a query](#life-of-a-query) · [🧩 Component map](#component-map) · [📖 Concepts](#concepts) · [🚀 Run it](#run-it)
 
 </div>
 
@@ -28,70 +28,46 @@
 
 ---
 
+<a name="demo"></a>
+## 🎥 Demo
+
+<div align="center">
+
+<a href="https://github.com/rahil161190/Rag_Pipeline_HuggingFace/blob/main/demo.mp4">
+  <img src="assets/demo.gif" alt="Live demo: asking a question in the Gradio app and getting a grounded answer with sources" width="860"/>
+</a>
+
+**▶ Click the preview to watch the full 90-second demo** · [🌐 Demo page](https://rahil161190.github.io/Rag_Pipeline_HuggingFace/)
+
+<sub>The preview above is sped up 5×. It shows the Gradio app: type a question, pick the number of sources, get the retrieved documents with relevance scores and a grounded answer.</sub>
+
+</div>
+
+---
+
+<a name="big-picture"></a>
 ## 🗺️ The big picture
 
 The system has two lives: an **offline** one (build the searchable knowledge base once) and an **online** one (runs on every question).
 
-```mermaid
-flowchart LR
-    subgraph OFFLINE["📦 OFFLINE: build the knowledge base (run once)"]
-        direction TB
-        A["🤗 HF dataset<br/>m-ric/huggingface_doc<br/>2,647 docs"] --> B["✂️ Chunking<br/>Chonkie TokenChunker<br/>256 tokens, 32 overlap"]
-        B --> C["🧬 Embedding<br/>bi-encoder<br/>MiniLM / BGE"]
-        C --> D[("🗄️ ChromaDB<br/>HNSW index")]
-    end
+<div align="center">
 
-    subgraph ONLINE["⚡ ONLINE: answer a question (every query)"]
-        direction TB
-        Q["❓ User question"] --> H{"HyDE<br/>enabled?"}
-        H -- yes --> G1["📝 Gemini writes a<br/>hypothetical answer"]
-        H -- no --> S
-        G1 --> S["🔎 Stage 1<br/>vector search<br/>top 20"]
-        S --> R["🎯 Stage 2<br/>cross-encoder rerank<br/>top 3 to 5"]
-        R --> L["💬 Gemini 2.5 Flash<br/>grounded answer<br/>temperature 0"]
-        L --> O["✅ Answer + sources"]
-    end
+<img src="assets/workflow.png" alt="RAG pipeline workflow: offline indexing and online query answering" width="780"/>
 
-    D -.->|"searched by"| S
-
-    classDef off fill:#eef2ff,stroke:#6366f1,color:#1e1b4b;
-    classDef on fill:#ecfeff,stroke:#06b6d4,color:#083344;
-    classDef key fill:#fef9c3,stroke:#eab308,color:#422006;
-    class A,B,C,D off;
-    class Q,G1,S,L,O on;
-    class H,R key;
-```
+</div>
 
 ---
 
+<a name="life-of-a-query"></a>
 ## 🎬 Life of a query
 
 Exactly what is invoked, in order, when someone types a question into the app:
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as 🙋 User
-    participant UI as 🖥️ Gradio UI
-    participant HY as 📝 Gemini (HyDE)
-    participant EM as 🧬 Embedding model
-    participant DB as 🗄️ ChromaDB (HNSW)
-    participant CE as 🎯 Cross-encoder
-    participant GE as 💬 Gemini (generator)
+<div align="center">
 
-    U->>UI: "How do I load a pretrained model?"
-    UI->>HY: if HyDE is on, write a doc-style answer
-    HY-->>UI: hypothetical documentation passage
-    UI->>EM: embed the passage (or the raw question)
-    EM-->>UI: query vector
-    UI->>DB: nearest-neighbour search, k = 20
-    DB-->>UI: 20 candidate chunks (fast, approximate)
-    UI->>CE: score every (question, chunk) pair
-    CE-->>UI: relevance scores, keep the best 3 to 5
-    UI->>GE: question + top chunks + strict grounding rules
-    GE-->>UI: answer using ONLY those chunks
-    UI-->>U: answer + ranked source cards
-```
+<img src="assets/query_sequence.png" alt="Sequence of calls for one question" width="900"/>
+
+</div>
 
 ### 🛡️ It says "I don't know" instead of making things up
 
@@ -107,6 +83,7 @@ The generator is told to use **only** the retrieved documents, to refuse when th
 
 ---
 
+<a name="component-map"></a>
 ## 🧩 Component map
 
 | # | Stage | Concept | Tool / model | Key settings | Why it exists |
@@ -124,6 +101,7 @@ The generator is told to use **only** the retrieved documents, to refuse when th
 
 ---
 
+<a name="concepts"></a>
 ## 📖 Concepts in plain English
 
 <details>
@@ -198,6 +176,7 @@ The prompt contains the top chunks with their relevance scores plus five hard ru
 
 ---
 
+<a name="run-it"></a>
 ## 🚀 Run it
 
 ```bash
